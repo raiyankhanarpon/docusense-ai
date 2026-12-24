@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.local
+
+# Local runtime data
+backend/data/uploads/*
+!backend/data/uploads/.gitkeep
+backend/data/*.db
+backend/data/*.db-shm
+backend/data/*.db-wal
+backend/data/sample_uploads/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Generated temp files
+*.log
+.DS_Store
+Thumbs.db

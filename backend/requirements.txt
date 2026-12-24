@@ -1,0 +1,31 @@
+# Core API
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.19
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-dotenv==1.0.1
+
+# Database
+SQLAlchemy==2.0.36
+greenlet==3.1.1
+
+# Document Processing (PDF, Images, Spreadsheets)
+PyMuPDF==1.25.1
+Pillow==11.0.0
+numpy==1.26.4
+pandas==2.2.3
+openpyxl==3.1.5
+xlrd==2.0.1
+reportlab==4.2.5
+
+# OCR (pure pip ONNX runtime — no external Tesseract binary required)
+rapidocr-onnxruntime==1.4.4
+opencv-python-headless==4.10.0.84
+
+# HTTP client for optional LLM APIs (Gemini / OpenAI / Anthropic)
+httpx==0.28.1
+
+# Testing
+pytest==8.3.4
+pytest-cov==6.0.0

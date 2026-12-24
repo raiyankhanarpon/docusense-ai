@@ -1,0 +1,350 @@
+[
+  {
+    "filename": "inv_001_cloud_digital.pdf",
+    "category": "digital_pdf",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-001",
+      "invoice_date": "2025-02-14",
+      "supplier_name": "Acme Cloud Technologies Inc.",
+      "customer_name": "Northstar Logistics LLC",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Cloud Hosting Cluster Pro",
+          "quantity": 2,
+          "unit_price": 450.0,
+          "amount": 900.0
+        },
+        {
+          "description": "Managed PostgreSQL Storage",
+          "quantity": 1,
+          "unit_price": 300.0,
+          "amount": 300.0
+        }
+      ],
+      "subtotal": 1200.0,
+      "tax": 120.0,
+      "total": 1320.0
+    }
+  },
+  {
+    "filename": "inv_002_multipage.pdf",
+    "category": "multipage_pdf",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-002",
+      "invoice_date": "2025-03-01",
+      "supplier_name": "Beacon Software Solutions Ltd",
+      "customer_name": "Northstar Logistics LLC",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Enterprise SaaS License Seat",
+          "quantity": 10,
+          "unit_price": 80.0,
+          "amount": 800.0
+        },
+        {
+          "description": "API Gateway Throughput Pack",
+          "quantity": 2,
+          "unit_price": 150.0,
+          "amount": 300.0
+        },
+        {
+          "description": "Onboarding Workshop Hours",
+          "quantity": 4,
+          "unit_price": 125.0,
+          "amount": 500.0
+        },
+        {
+          "description": "Priority Support Retainer",
+          "quantity": 1,
+          "unit_price": 400.0,
+          "amount": 400.0
+        }
+      ],
+      "subtotal": 2000.0,
+      "tax": 160.0,
+      "total": 2160.0
+    }
+  },
+  {
+    "filename": "inv_003_receipt_missing_customer.pdf",
+    "category": "receipt_partial",
+    "expect_corrupted": false,
+    "expected_issues": [
+      "MISSING_RECOMMENDED_FIELD"
+    ],
+    "ground_truth": {
+      "doc_kind": "receipt",
+      "invoice_number": "INV-2025-003",
+      "invoice_date": "2025-03-10",
+      "supplier_name": "Harbor Freight & Express Co.",
+      "customer_name": null,
+      "currency": "EUR",
+      "line_items": [
+        {
+          "description": "Air Cargo Express Delivery",
+          "quantity": 1,
+          "unit_price": 650.0,
+          "amount": 650.0
+        }
+      ],
+      "subtotal": 650.0,
+      "tax": 130.0,
+      "total": 780.0
+    }
+  },
+  {
+    "filename": "inv_001_duplicate_copy.pdf",
+    "category": "duplicate_pdf",
+    "expect_corrupted": false,
+    "expected_issues": [
+      "DUPLICATE_INVOICE"
+    ],
+    "ground_truth": {
+      "invoice_number": "INV-2025-001",
+      "invoice_date": "2025-02-14",
+      "supplier_name": "Acme Cloud Technologies Inc.",
+      "customer_name": "Northstar Logistics LLC",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Cloud Hosting Cluster Pro",
+          "quantity": 2,
+          "unit_price": 450.0,
+          "amount": 900.0
+        },
+        {
+          "description": "Managed PostgreSQL Storage",
+          "quantity": 1,
+          "unit_price": 300.0,
+          "amount": 300.0
+        }
+      ],
+      "subtotal": 1200.0,
+      "tax": 120.0,
+      "total": 1320.0
+    }
+  },
+  {
+    "filename": "inv_004_math_mismatch.pdf",
+    "category": "validation_error",
+    "expect_corrupted": false,
+    "expected_issues": [
+      "TOTAL_MISMATCH"
+    ],
+    "ground_truth": {
+      "invoice_number": "INV-2025-004",
+      "invoice_date": "2025-03-18",
+      "supplier_name": "Delta Engineering Partners",
+      "customer_name": "Helios Health Group",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Security Audit Advisory",
+          "quantity": 5,
+          "unit_price": 200.0,
+          "amount": 1000.0
+        }
+      ],
+      "subtotal": 1000.0,
+      "tax": 100.0,
+      "total": 1250.0
+    }
+  },
+  {
+    "filename": "inv_005_missing_inv_number.pdf",
+    "category": "validation_error",
+    "expect_corrupted": false,
+    "expected_issues": [
+      "MISSING_REQUIRED_FIELD"
+    ],
+    "ground_truth": {
+      "invoice_number": null,
+      "invoice_date": "2025-03-22",
+      "supplier_name": "Vertex Marketing Agency",
+      "customer_name": "Helios Health Group",
+      "currency": "GBP",
+      "line_items": [
+        {
+          "description": "Digital Campaign Design",
+          "quantity": 1,
+          "unit_price": 800.0,
+          "amount": 800.0
+        }
+      ],
+      "subtotal": 800.0,
+      "tax": 160.0,
+      "total": 960.0
+    }
+  },
+  {
+    "filename": "inv_006_scanned_ocr.pdf",
+    "category": "scanned_pdf",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-006",
+      "invoice_date": "2025-04-02",
+      "supplier_name": "Summit Hardware Supply Inc",
+      "customer_name": "Northstar Logistics LLC",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Workstation Laptop Pro",
+          "quantity": 2,
+          "unit_price": 1500.0,
+          "amount": 3000.0
+        },
+        {
+          "description": "External 4K Monitor",
+          "quantity": 2,
+          "unit_price": 500.0,
+          "amount": 1000.0
+        }
+      ],
+      "subtotal": 4000.0,
+      "tax": 320.0,
+      "total": 4320.0
+    }
+  },
+  {
+    "filename": "inv_007_clean.png",
+    "category": "image_png",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-007",
+      "invoice_date": "2025-04-09",
+      "supplier_name": "Orion Consulting Group",
+      "customer_name": "Meridian Retail Corp",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Architecture Review Sprint",
+          "quantity": 3,
+          "unit_price": 600.0,
+          "amount": 1800.0
+        }
+      ],
+      "subtotal": 1800.0,
+      "tax": 180.0,
+      "total": 1980.0
+    }
+  },
+  {
+    "filename": "inv_008_poor_quality.jpg",
+    "category": "image_jpg_noisy",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-008",
+      "invoice_date": "2025-04-15",
+      "supplier_name": "Pacific Office Supply",
+      "customer_name": "Meridian Retail Corp",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Ergonomic Chair Set",
+          "quantity": 4,
+          "unit_price": 250.0,
+          "amount": 1000.0
+        }
+      ],
+      "subtotal": 1000.0,
+      "tax": 80.0,
+      "total": 1080.0
+    }
+  },
+  {
+    "filename": "inv_009_multiframe.tiff",
+    "category": "image_tiff_multiframe",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-007",
+      "invoice_date": "2025-04-09",
+      "supplier_name": "Orion Consulting Group",
+      "customer_name": "Meridian Retail Corp",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Architecture Review Sprint",
+          "quantity": 3,
+          "unit_price": 600.0,
+          "amount": 1800.0
+        }
+      ],
+      "subtotal": 1800.0,
+      "tax": 180.0,
+      "total": 1980.0
+    }
+  },
+  {
+    "filename": "ledger_q1_multisheet.xlsx",
+    "category": "xlsx_multisheet",
+    "expect_corrupted": false,
+    "expected_issues": [
+      "TOTAL_MISMATCH"
+    ],
+    "ground_truth": {
+      "invoice_number": "INV-2025-001",
+      "invoice_date": "2025-02-14",
+      "supplier_name": "Acme Cloud Technologies Inc.",
+      "customer_name": "Northstar Logistics LLC",
+      "subtotal": 1200.0,
+      "tax": 120.0,
+      "total": 1320.0,
+      "currency": "USD"
+    }
+  },
+  {
+    "filename": "expenses_march.csv",
+    "category": "csv_ledger",
+    "expect_corrupted": false,
+    "expected_issues": [],
+    "ground_truth": {
+      "invoice_number": "INV-2025-007",
+      "invoice_date": "2025-04-09",
+      "supplier_name": "Orion Consulting Group",
+      "customer_name": "Meridian Retail Corp",
+      "currency": "USD",
+      "line_items": [
+        {
+          "description": "Architecture Review Sprint",
+          "quantity": 3,
+          "unit_price": 600.0,
+          "amount": 1800.0
+        }
+      ],
+      "subtotal": 1800.0,
+      "tax": 180.0,
+      "total": 1980.0
+    }
+  },
+  {
+    "filename": "corrupted_broken.pdf",
+    "category": "corrupted",
+    "expect_corrupted": true,
+    "expected_issues": [],
+    "ground_truth": null
+  },
+  {
+    "filename": "corrupted_image.png",
+    "category": "corrupted",
+    "expect_corrupted": true,
+    "expected_issues": [],
+    "ground_truth": null
+  },
+  {
+    "filename": "empty_file.csv",
+    "category": "corrupted",
+    "expect_corrupted": true,
+    "expected_issues": [],
+    "ground_truth": null
+  }
+]

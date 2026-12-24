@@ -1,0 +1,3 @@
+invoice_number,invoice_date,supplier,customer,subtotal,tax,total,currency
+INV-2025-007,2025-04-09,Orion Consulting Group,Meridian Retail Corp,1800.0,180.0,1980.0,USD
+INV-2025-008,2025-04-15,Pacific Office Supply,Meridian Retail Corp,1000.0,80.0,1080.0,USD
