@@ -114,6 +114,7 @@ def health_check():
         "version": settings.APP_VERSION,
         "llm_provider": get_active_llm_provider(),
         "ocr": get_ocr_engine_info(),
+        "worker_concurrency": settings.WORKER_CONCURRENCY,
         "queue_backend": "sqlite-threadpool" if not settings.REDIS_URL else "redis-configured",
         "database_dialect": "sqlite" if settings.DATABASE_URL.startswith("sqlite") else "postgresql",
     }

@@ -1,6 +1,7 @@
 """Application configuration loaded from environment variables."""
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import List
@@ -27,9 +28,9 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 50
     WORKER_CONCURRENCY: int = 4
 
-    # OCR Settings
+    # OCR Settings (auto-enabled on Render free tier unless explicitly set to false)
     OCR_ENABLED: bool = True
-    OCR_LOW_MEMORY_MODE: bool = False
+    OCR_LOW_MEMORY_MODE: bool = os.environ.get("RENDER", "").lower() == "true"
     OCR_LOW_TEXT_THRESHOLD: int = 30
     OCR_DPI: int = 200
     OCR_LOW_CONFIDENCE_THRESHOLD: float = 0.70

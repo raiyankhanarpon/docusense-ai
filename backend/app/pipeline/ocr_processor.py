@@ -2,27 +2,42 @@
 from __future__ import annotations
 
 import gc
+import importlib.util
+import json
 import logging
 import shutil
+import subprocess
+import sys
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-import numpy as np
 from PIL import Image, ImageOps, ImageSequence
 
 logger = logging.getLogger(__name__)
 
-try:
-    import cv2
+_cv2_module = None
+_cv2_checked = False
 
-    HAS_CV2 = True
-except ImportError:
-    HAS_CV2 = False
+
+def _get_cv2():
+    global _cv2_module, _cv2_checked
+    if not _cv2_checked:
+        _cv2_checked = True
+        try:
+            import cv2 as _cv2
+
+            _cv2_module = _cv2
+        except ImportError:
+            _cv2_module = None
+    return _cv2_module
+
 
 _rapid_ocr_instance = None
 _ocr_lock = threading.Lock()
+MAX_OCR_IMAGE_SIDE = 2000
 
 
 @dataclass
@@ -38,27 +53,6 @@ class OcrPageResult:
     preprocessing_applied: List[str] = field(default_factory=list)
 
 
-def get_ocr_engine_info() -> dict:
-    info = {
-        "rapidocr_available": False,
-        "tesseract_available": bool(shutil.which("tesseract")),
-        "opencv_available": HAS_CV2,
-        "active_engine": "none",
-    }
-    try:
-        import rapidocr_onnxruntime  # noqa: F401
-
-        info["rapidocr_available"] = True
-        info["active_engine"] = "rapidocr-onnxruntime"
-    except Exception:
-        if info["tesseract_available"]:
-            info["active_engine"] = "tesseract"
-    return info
-
-
-MAX_OCR_IMAGE_SIDE = 2000
-
-
 def _is_low_memory_mode() -> bool:
     try:
         from ..config import get_settings
@@ -66,6 +60,23 @@ def _is_low_memory_mode() -> bool:
         return bool(get_settings().OCR_LOW_MEMORY_MODE)
     except Exception:
         return False
+
+
+def get_ocr_engine_info() -> dict:
+    # Use find_spec so /api/health never loads ONNX/OpenCV/NumPy into the API parent process!
+    rapid_ok = importlib.util.find_spec("rapidocr_onnxruntime") is not None
+    cv2_ok = importlib.util.find_spec("cv2") is not None
+    tess_ok = bool(shutil.which("tesseract"))
+    active = "rapidocr-onnxruntime" if rapid_ok else ("tesseract" if tess_ok else "none")
+    low_mem = _is_low_memory_mode()
+    return {
+        "rapidocr_available": rapid_ok,
+        "tesseract_available": tess_ok,
+        "opencv_available": cv2_ok,
+        "active_engine": active,
+        "low_memory_mode": low_mem,
+        "execution_mode": "subprocess" if low_mem else "in-process",
+    }
 
 
 def _get_max_image_side() -> int:
@@ -100,10 +111,55 @@ def _get_rapid_ocr():
     return _rapid_ocr_instance
 
 
-def _estimate_skew_angle(gray: np.ndarray) -> float:
+def _run_ocr_subprocess(
+    image_path: Path,
+    page_number_override: Optional[int] = None,
+    label_override: Optional[str] = None,
+    timeout_seconds: int = 120,
+) -> List[OcrPageResult]:
+    """Run OCR in an isolated child process so ONNX memory is reclaimed and OOM cannot kill FastAPI."""
+    backend_dir = Path(__file__).resolve().parents[2]
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
+        out_path = Path(tf.name)
+
+    resolved_image = image_path.resolve()
+    cmd = [sys.executable, "-m", "app.pipeline.ocr_subprocess", str(resolved_image), str(out_path)]
+    if page_number_override is not None:
+        cmd.append(str(page_number_override))
+    if label_override is not None:
+        if page_number_override is None:
+            cmd.append("1")
+        cmd.append(label_override)
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(backend_dir),
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+        )
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout or "").strip()[-400:]
+            raise RuntimeError(
+                f"OCR subprocess failed (exit code {proc.returncode})"
+                + (f": {detail}" if detail else " — likely out of memory on a constrained host.")
+            )
+        payload = json.loads(out_path.read_text(encoding="utf-8"))
+        return [OcrPageResult(**item) for item in payload]
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"OCR timed out after {timeout_seconds}s on '{image_path.name}'.") from exc
+    finally:
+        out_path.unlink(missing_ok=True)
+
+
+def _estimate_skew_angle(gray) -> float:
     """Estimate document skew angle in degrees using minAreaRect on dark text pixels."""
-    if not HAS_CV2:
+    cv2 = _get_cv2()
+    if cv2 is None:
         return 0.0
+    import numpy as np
+
     try:
         inv = cv2.bitwise_not(gray)
         _, thresh = cv2.threshold(inv, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
@@ -126,16 +182,18 @@ def _estimate_skew_angle(gray: np.ndarray) -> float:
         return 0.0
 
 
-def preprocess_image_for_ocr(pil_image: Image.Image) -> Tuple[np.ndarray, List[str]]:
+def preprocess_image_for_ocr(pil_image: Image.Image) -> Tuple[object, List[str]]:
     """
     Improve poor-quality scans/photos before OCR:
     1. Apply EXIF orientation
     2. Convert to RGB / grayscale
-    3. Upscale small images (< 1000px wide)
+    3. Upscale small images (< 1000px wide) or cap huge photos
     4. Denoise & enhance contrast (CLAHE)
     5. Deskew slightly rotated scans
     6. Gentle unsharp masking for blurry text
     """
+    import numpy as np
+
     steps: List[str] = []
     img = ImageOps.exif_transpose(pil_image)
     if img.mode not in ("RGB", "L"):
@@ -157,7 +215,8 @@ def preprocess_image_for_ocr(pil_image: Image.Image) -> Tuple[np.ndarray, List[s
         img = img.resize(new_size, Image.Resampling.LANCZOS)
         steps.append(f"upscale_{scale:.1f}x")
 
-    if low_mem or not HAS_CV2:
+    cv2 = None if low_mem else _get_cv2()
+    if low_mem or cv2 is None:
         # Lightweight Pillow path keeps peak RAM well under Render's 512 MB limit.
         gray_pil = ImageOps.grayscale(img)
         enhanced = ImageOps.autocontrast(gray_pil, cutoff=1)
@@ -268,6 +327,34 @@ def _reconstruct_lines(ocr_boxes: list) -> Tuple[str, float, List[dict]]:
 
 def run_ocr_on_pil_image(pil_image: Image.Image, page_number: int = 1, label: str = "Page 1") -> OcrPageResult:
     """Run preprocessing + OCR on a single PIL image."""
+    if _is_low_memory_mode():
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+            tmp_img = Path(tf.name)
+        try:
+            pil_image.save(tmp_img, format="PNG")
+            pages = _run_ocr_subprocess(
+                tmp_img,
+                page_number_override=page_number,
+                label_override=label,
+            )
+            if pages:
+                return pages[0]
+            return OcrPageResult(
+                page_number=page_number,
+                label=label,
+                text="",
+                confidence=0.0,
+                width=pil_image.size[0],
+                height=pil_image.size[1],
+                lines=[],
+                engine="rapidocr-onnxruntime",
+                preprocessing_applied=[],
+            )
+        finally:
+            tmp_img.unlink(missing_ok=True)
+
+    import numpy as np
+
     orig_w, orig_h = pil_image.size
     preprocessed, steps = preprocess_image_for_ocr(pil_image)
 
@@ -327,6 +414,17 @@ def process_image_file(file_path: Path) -> List[OcrPageResult]:
     """Process JPG, PNG, and single/multi-frame TIFF image files."""
     if not file_path.exists():
         raise FileNotFoundError(f"Image file not found: {file_path}")
+
+    # Validate file integrity cheaply with Pillow before launching OCR
+    try:
+        with Image.open(file_path) as img:
+            n_frames = getattr(img, "n_frames", 1)
+            img.load()
+    except Exception as exc:
+        raise ValueError(f"Corrupted or unreadable image file: {exc}") from exc
+
+    if _is_low_memory_mode():
+        return _run_ocr_subprocess(file_path)
 
     results: List[OcrPageResult] = []
     try:
