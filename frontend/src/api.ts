@@ -10,7 +10,10 @@ import type {
   SearchResponse,
 } from './types';
 
-const API_BASE = '/api';
+const RAW_API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+const API_BASE = RAW_API_URL
+  ? `${RAW_API_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/api`
+  : '/api';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, init);

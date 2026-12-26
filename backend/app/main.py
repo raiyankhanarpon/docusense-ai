@@ -78,10 +78,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+cors_origins = settings.cors_origins_list
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials="*" not in cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -91,7 +92,15 @@ app.add_middleware(
 async def add_security_headers(request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    if request.url.path.endswith("/file"):
+        # Allow cross-origin inline PDF preview from explicitly configured frontends (e.g. Vercel).
+        if "*" in cors_origins:
+            response.headers["Content-Security-Policy"] = "frame-ancestors *"
+        else:
+            allowed = " ".join(["'self'", *cors_origins])
+            response.headers["Content-Security-Policy"] = f"frame-ancestors {allowed}"
+    else:
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
@@ -597,8 +606,12 @@ def list_cross_verifications(
 
 @app.get("/api/evaluation/latest", tags=["Evaluation"])
 def get_latest_evaluation():
-    report_path = BASE_DIR.parent / "evaluation" / "report.json"
-    if not report_path.exists():
+    candidates = [
+        BASE_DIR.parent / "evaluation" / "report.json",
+        BASE_DIR / "evaluation" / "report.json",
+    ]
+    report_path = next((p for p in candidates if p.exists()), None)
+    if report_path is None:
         raise HTTPException(
             status_code=404,
             detail="Evaluation report not generated yet. Run evaluation/run_evaluation.py.",
