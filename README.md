@@ -2,6 +2,15 @@
 
 An end-to-end financial document intelligence platform that ingests multi-format business documents (**PDF, JPG, PNG, TIFF, XLSX, XLS, CSV**), performs layout-aware digital extraction and image-preprocessed OCR, extracts structured invoice/receipt JSON without hallucinating missing values, validates financial math and duplicates, performs **PDF ↔ PDF** and **PDF ↔ Excel/CSV** cross-verification, and exposes everything through a **FastAPI REST API** with hybrid keyword + semantic search and a **React + TypeScript** web interface.
 
+## Live Demo
+
+- **Frontend (Vercel):** https://docusense-ai-pelf.vercel.app
+- **Backend API Docs (Render):** https://docusense-ai-api-cyk6.onrender.com/docs
+- **Architecture & Database Schema:** [docs/architecture.md](docs/architecture.md)
+- **Evaluation Report:** [evaluation/EVALUATION_REPORT.md](evaluation/EVALUATION_REPORT.md)
+
+> *Note: The backend runs on Render's free tier, so the first request after idle may take ~30–60 seconds to wake up.*
+
 ---
 
 ## Key Features
