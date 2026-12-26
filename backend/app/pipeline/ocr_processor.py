@@ -1,6 +1,7 @@
 """Image preprocessing and OCR engine (RapidOCR ONNX runtime + optional Tesseract fallback)."""
 from __future__ import annotations
 
+import gc
 import logging
 import shutil
 import threading
@@ -58,6 +59,15 @@ def get_ocr_engine_info() -> dict:
 MAX_OCR_IMAGE_SIDE = 2000
 
 
+def _get_max_image_side() -> int:
+    try:
+        from ..config import get_settings
+
+        return 1400 if get_settings().OCR_LOW_MEMORY_MODE else MAX_OCR_IMAGE_SIDE
+    except Exception:
+        return MAX_OCR_IMAGE_SIDE
+
+
 def _get_rapid_ocr():
     global _rapid_ocr_instance
     if _rapid_ocr_instance is None:
@@ -65,12 +75,31 @@ def _get_rapid_ocr():
             if _rapid_ocr_instance is None:
                 from rapidocr_onnxruntime import RapidOCR
 
-                # Cap ONNX threads to avoid thread-thrashing/OOM on low-vCPU containers (e.g. Render free tier).
-                _rapid_ocr_instance = RapidOCR(
-                    intra_op_num_threads=1,
-                    inter_op_num_threads=1,
-                    max_side_len=MAX_OCR_IMAGE_SIDE,
-                )
+                low_mem = False
+                try:
+                    from ..config import get_settings
+
+                    low_mem = get_settings().OCR_LOW_MEMORY_MODE
+                except Exception:
+                    pass
+
+                # Cap ONNX threads to avoid thread-thrashing on low-vCPU hosts (e.g. Render free tier).
+                # Low-memory mode keeps peak RAM comfortably under 512 MB by disabling the cls pass
+                # and capping detection side length.
+                kwargs = {
+                    "intra_op_num_threads": 1,
+                    "inter_op_num_threads": 1,
+                    "max_side_len": 1400 if low_mem else MAX_OCR_IMAGE_SIDE,
+                }
+                if low_mem:
+                    kwargs.update(
+                        {
+                            "use_cls": False,
+                            "det_limit_side_len": 736,
+                            "det_limit_type": "max",
+                        }
+                    )
+                _rapid_ocr_instance = RapidOCR(**kwargs)
     return _rapid_ocr_instance
 
 
@@ -117,9 +146,10 @@ def preprocess_image_for_ocr(pil_image: Image.Image) -> Tuple[np.ndarray, List[s
         steps.append("convert_rgb")
 
     w, h = img.size
+    max_side = _get_max_image_side()
     max_dim = max(w, h)
-    if max_dim > MAX_OCR_IMAGE_SIDE:
-        scale = MAX_OCR_IMAGE_SIDE / float(max_dim)
+    if max_dim > max_side:
+        scale = max_side / float(max_dim)
         new_size = (max(1, int(w * scale)), max(1, int(h * scale)))
         img = img.resize(new_size, Image.Resampling.LANCZOS)
         steps.append(f"downscale_{scale:.2f}x")
@@ -250,9 +280,10 @@ def run_ocr_on_pil_image(pil_image: Image.Image, page_number: int = 1, label: st
         # If deskew/denoise produced empty text on an unusual image, retry on resized original image
         if not text.strip():
             orig_pil = ImageOps.exif_transpose(pil_image).convert("RGB")
+            max_side = _get_max_image_side()
             ow, oh = orig_pil.size
-            if max(ow, oh) > MAX_OCR_IMAGE_SIDE:
-                oscale = MAX_OCR_IMAGE_SIDE / float(max(ow, oh))
+            if max(ow, oh) > max_side:
+                oscale = max_side / float(max(ow, oh))
                 orig_pil = orig_pil.resize(
                     (max(1, int(ow * oscale)), max(1, int(oh * oscale))),
                     Image.Resampling.LANCZOS,
@@ -263,6 +294,9 @@ def run_ocr_on_pil_image(pil_image: Image.Image, page_number: int = 1, label: st
             if len(text2) > len(text):
                 text, conf, lines = text2, conf2, lines2
                 steps.append("fallback_raw_image")
+
+        del preprocessed
+        gc.collect()
 
         return OcrPageResult(
             page_number=page_number,

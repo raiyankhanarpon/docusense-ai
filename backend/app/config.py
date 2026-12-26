@@ -29,6 +29,7 @@ class Settings(BaseSettings):
 
     # OCR Settings
     OCR_ENABLED: bool = True
+    OCR_LOW_MEMORY_MODE: bool = False
     OCR_LOW_TEXT_THRESHOLD: int = 30
     OCR_DPI: int = 200
     OCR_LOW_CONFIDENCE_THRESHOLD: float = 0.70
