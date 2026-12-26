@@ -8,7 +8,7 @@ import {
   UploadCloud,
   XCircle,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import type { DocumentStatus } from '../types';
 import { formatBytes, StatusBadge } from './StatusBadge';
 
@@ -85,8 +85,15 @@ export function UploadView({ onUploaded, onSelectDoc }: Props) {
       const updates = await Promise.all(
         active.map(async (t) => {
           try {
-            return await api.getDocumentStatus(t.document_id);
-          } catch {
+            return { ok: true as const, data: await api.getDocumentStatus(t.document_id) };
+          } catch (err) {
+            if (err instanceof ApiError && err.status === 404) {
+              return {
+                ok: false as const,
+                document_id: t.document_id,
+                error: 'Document is no longer on the server (instance restarted or redeployed). Please upload it again.',
+              };
+            }
             return null;
           }
         })
@@ -94,8 +101,23 @@ export function UploadView({ onUploaded, onSelectDoc }: Props) {
 
       setTracked((prev) =>
         prev.map((item) => {
-          const upd = updates.find((u) => u && u.id === item.document_id);
-          if (!upd) return item;
+          const hit = updates.find(
+            (u) =>
+              u &&
+              (u.ok ? u.data.id === item.document_id : u.document_id === item.document_id)
+          );
+          if (!hit) return item;
+          if (!hit.ok) {
+            changed = true;
+            return {
+              ...item,
+              status: 'failed',
+              stage: 'failed',
+              progress: 100,
+              error_message: hit.error,
+            };
+          }
+          const upd = hit.data;
           if (
             upd.status !== item.status ||
             upd.progress !== item.progress ||
