@@ -23,9 +23,6 @@ from .models import (
     LineItem,
     ProcessingHistory,
 )
-from .pipeline.ocr_processor import process_image_file
-from .pipeline.pdf_processor import process_pdf_file
-from .pipeline.spreadsheet_processor import process_spreadsheet_file, serialize_sheet_data
 from .search.search_engine import index_document
 from .validation.cross_verify import run_cross_verification
 from .validation.validator import validate_document
@@ -147,6 +144,8 @@ def process_document_sync(document_id: str, job_id: Optional[str] = None, run_xv
         extraction_method = "heuristic_local"
 
         if doc.file_type == "pdf":
+            from .pipeline.pdf_processor import process_pdf_file
+
             def _on_pdf_progress(done: int, total: int, src: str):
                 pct = 10 + int((done / max(1, total)) * 45)
                 doc.progress = min(55, pct)
@@ -188,6 +187,8 @@ def process_document_sync(document_id: str, job_id: Optional[str] = None, run_xv
             )
 
         elif doc.file_type == "image":
+            from .pipeline.ocr_processor import process_image_file
+
             doc.stage = "ocr"
             doc.progress = 20
             db.commit()
@@ -229,6 +230,8 @@ def process_document_sync(document_id: str, job_id: Optional[str] = None, run_xv
             )
 
         elif doc.file_type in ("xlsx", "xls", "csv"):
+            from .pipeline.spreadsheet_processor import process_spreadsheet_file, serialize_sheet_data
+
             doc.stage = "parsing_spreadsheet"
             doc.progress = 30
             db.commit()
