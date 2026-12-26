@@ -55,6 +55,9 @@ def get_ocr_engine_info() -> dict:
     return info
 
 
+MAX_OCR_IMAGE_SIDE = 2000
+
+
 def _get_rapid_ocr():
     global _rapid_ocr_instance
     if _rapid_ocr_instance is None:
@@ -62,7 +65,12 @@ def _get_rapid_ocr():
             if _rapid_ocr_instance is None:
                 from rapidocr_onnxruntime import RapidOCR
 
-                _rapid_ocr_instance = RapidOCR()
+                # Cap ONNX threads to avoid thread-thrashing/OOM on low-vCPU containers (e.g. Render free tier).
+                _rapid_ocr_instance = RapidOCR(
+                    intra_op_num_threads=1,
+                    inter_op_num_threads=1,
+                    max_side_len=MAX_OCR_IMAGE_SIDE,
+                )
     return _rapid_ocr_instance
 
 
@@ -109,7 +117,13 @@ def preprocess_image_for_ocr(pil_image: Image.Image) -> Tuple[np.ndarray, List[s
         steps.append("convert_rgb")
 
     w, h = img.size
-    if w < 1000 and w > 0:
+    max_dim = max(w, h)
+    if max_dim > MAX_OCR_IMAGE_SIDE:
+        scale = MAX_OCR_IMAGE_SIDE / float(max_dim)
+        new_size = (max(1, int(w * scale)), max(1, int(h * scale)))
+        img = img.resize(new_size, Image.Resampling.LANCZOS)
+        steps.append(f"downscale_{scale:.2f}x")
+    elif w < 1000 and w > 0:
         scale = min(2.5, 1400.0 / float(w))
         new_size = (max(1, int(w * scale)), max(1, int(h * scale)))
         img = img.resize(new_size, Image.Resampling.LANCZOS)
@@ -133,9 +147,9 @@ def preprocess_image_for_ocr(pil_image: Image.Image) -> Tuple[np.ndarray, List[s
     blur_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
     contrast_std = float(np.std(gray))
 
-    # Mild denoise if noisy (high variance can also come from crisp text, so keep subtle)
+    # Fast edge-preserving denoise (fastNlMeansDenoising is far too slow on low-vCPU hosts)
     if blur_var < 150 or contrast_std < 45:
-        gray = cv2.fastNlMeansDenoising(gray, h=10, templateWindowSize=7, searchWindowSize=21)
+        gray = cv2.bilateralFilter(gray, d=5, sigmaColor=40, sigmaSpace=40)
         steps.append("denoise")
 
     # Contrast boost using CLAHE when contrast is low/uneven
@@ -233,9 +247,17 @@ def run_ocr_on_pil_image(pil_image: Image.Image, page_number: int = 1, label: st
         result, _elapse = ocr(preprocessed)
         text, conf, lines = _reconstruct_lines(result or [])
 
-        # If deskew/denoise produced empty text on an unusual image, retry on original image
+        # If deskew/denoise produced empty text on an unusual image, retry on resized original image
         if not text.strip():
-            orig_rgb = np.array(ImageOps.exif_transpose(pil_image).convert("RGB"))
+            orig_pil = ImageOps.exif_transpose(pil_image).convert("RGB")
+            ow, oh = orig_pil.size
+            if max(ow, oh) > MAX_OCR_IMAGE_SIDE:
+                oscale = MAX_OCR_IMAGE_SIDE / float(max(ow, oh))
+                orig_pil = orig_pil.resize(
+                    (max(1, int(ow * oscale)), max(1, int(oh * oscale))),
+                    Image.Resampling.LANCZOS,
+                )
+            orig_rgb = np.array(orig_pil)
             result2, _ = ocr(orig_rgb)
             text2, conf2, lines2 = _reconstruct_lines(result2 or [])
             if len(text2) > len(text):

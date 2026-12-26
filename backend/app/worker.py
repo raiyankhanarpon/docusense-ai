@@ -454,16 +454,28 @@ class BackgroundJobQueue:
                 .filter(BackgroundJob.status.in_(["queued", "running"]))
                 .all()
             )
-            count = 0
+            requeue = []
             for job in stale:
-                job.status = "queued"
-                count += 1
+                if (job.attempts or 0) >= (job.max_attempts or 3):
+                    job.status = "failed"
+                    job.error_message = "Exceeded max processing attempts after unexpected restart."
+                    job.completed_at = _utcnow()
+                    doc = db.query(Document).filter(Document.id == job.document_id).first()
+                    if doc:
+                        doc.status = "failed"
+                        doc.stage = "failed"
+                        doc.progress = 100
+                        doc.error_message = job.error_message
+                        doc.needs_review = True
+                else:
+                    job.status = "queued"
+                    requeue.append((job.document_id, job.id))
             db.commit()
-            for job in stale:
-                self._submit(job.document_id, job.id)
-            if count:
-                logger.info("Recovered %d pending background job(s).", count)
-            return count
+            for doc_id, job_id in requeue:
+                self._submit(doc_id, job_id)
+            if requeue:
+                logger.info("Recovered %d pending background job(s).", len(requeue))
+            return len(requeue)
         finally:
             db.close()
 

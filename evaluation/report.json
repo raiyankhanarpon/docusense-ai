@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T16:47:24.683316+00:00",
+  "generated_at": "2026-12-26T08:10:49.155116+00:00",
   "dataset_summary": {
     "total_files": 15,
     "valid_files": 12,
@@ -13,9 +13,9 @@
     "document_failure_rate": 0.0,
     "corrupted_detection_rate": 100.0,
     "overall_field_accuracy": 100.0,
-    "avg_processing_time_ms": 901.3,
-    "p50_processing_time_ms": 38.5,
-    "p95_processing_time_ms": 3787
+    "avg_processing_time_ms": 1327.5,
+    "p50_processing_time_ms": 31.5,
+    "p95_processing_time_ms": 5429
   },
   "field_accuracy": {
     "invoice_number": {
@@ -70,25 +70,25 @@
   "by_file_type": {
     "pdf": {
       "count": 7,
-      "avg_ms": 568,
+      "avg_ms": 802.1,
       "success_rate": 100.0,
       "field_accuracy": 100.0
     },
     "image": {
       "count": 3,
-      "avg_ms": 2255.7,
+      "avg_ms": 3417.3,
       "success_rate": 100.0,
       "field_accuracy": 100.0
     },
     "xlsx": {
       "count": 1,
-      "avg_ms": 29,
+      "avg_ms": 36,
       "success_rate": 100.0,
       "field_accuracy": 100.0
     },
     "csv": {
       "count": 1,
-      "avg_ms": 44,
+      "avg_ms": 27,
       "success_rate": 100.0,
       "field_accuracy": 100.0
     }
@@ -108,9 +108,9 @@
   },
   "scalability_benchmark": {
     "pages_processed": 100,
-    "processing_time_ms": 156,
-    "pages_per_second": 641.0,
-    "estimated_time_for_1000_pages_sec": 1.6,
+    "processing_time_ms": 146,
+    "pages_per_second": 684.9,
+    "estimated_time_for_1000_pages_sec": 1.5,
     "total_chars_extracted": 76924
   },
   "per_document_results": [
@@ -118,7 +118,7 @@
       "filename": "inv_001_cloud_digital.pdf",
       "category": "digital_pdf",
       "status": "completed",
-      "processing_time_ms": 50,
+      "processing_time_ms": 64,
       "field_accuracy": 100.0,
       "issues_found": [],
       "error": null
@@ -127,7 +127,7 @@
       "filename": "inv_002_multipage.pdf",
       "category": "multipage_pdf",
       "status": "completed",
-      "processing_time_ms": 33,
+      "processing_time_ms": 27,
       "field_accuracy": 100.0,
       "issues_found": [],
       "error": null
@@ -147,7 +147,7 @@
       "filename": "inv_001_duplicate_copy.pdf",
       "category": "duplicate_pdf",
       "status": "needs_review",
-      "processing_time_ms": 21,
+      "processing_time_ms": 27,
       "field_accuracy": 100.0,
       "issues_found": [
         "DUPLICATE_INVOICE"
@@ -158,7 +158,7 @@
       "filename": "inv_004_math_mismatch.pdf",
       "category": "validation_error",
       "status": "needs_review",
-      "processing_time_ms": 28,
+      "processing_time_ms": 22,
       "field_accuracy": 100.0,
       "issues_found": [
         "TOTAL_MISMATCH"
@@ -169,7 +169,7 @@
       "filename": "inv_005_missing_inv_number.pdf",
       "category": "validation_error",
       "status": "needs_review",
-      "processing_time_ms": 33,
+      "processing_time_ms": 22,
       "field_accuracy": 100.0,
       "issues_found": [
         "MISSING_REQUIRED_FIELD"
@@ -180,7 +180,7 @@
       "filename": "inv_006_scanned_ocr.pdf",
       "category": "scanned_pdf",
       "status": "completed",
-      "processing_time_ms": 3787,
+      "processing_time_ms": 5429,
       "field_accuracy": 100.0,
       "issues_found": [],
       "error": null
@@ -189,7 +189,7 @@
       "filename": "inv_007_clean.png",
       "category": "image_png",
       "status": "completed",
-      "processing_time_ms": 2315,
+      "processing_time_ms": 3698,
       "field_accuracy": 100.0,
       "issues_found": [],
       "error": null
@@ -198,7 +198,7 @@
       "filename": "inv_008_poor_quality.jpg",
       "category": "image_jpg_noisy",
       "status": "completed",
-      "processing_time_ms": 1891,
+      "processing_time_ms": 2907,
       "field_accuracy": 100.0,
       "issues_found": [],
       "error": null
@@ -207,7 +207,7 @@
       "filename": "inv_009_multiframe.tiff",
       "category": "image_tiff_multiframe",
       "status": "needs_review",
-      "processing_time_ms": 2561,
+      "processing_time_ms": 3647,
       "field_accuracy": 100.0,
       "issues_found": [
         "DUPLICATE_INVOICE"
@@ -218,7 +218,7 @@
       "filename": "ledger_q1_multisheet.xlsx",
       "category": "xlsx_multisheet",
       "status": "needs_review",
-      "processing_time_ms": 29,
+      "processing_time_ms": 36,
       "field_accuracy": 100.0,
       "issues_found": [
         "LINE_ITEMS_SUBTOTAL_MISMATCH",
@@ -230,7 +230,7 @@
       "filename": "expenses_march.csv",
       "category": "csv_ledger",
       "status": "completed",
-      "processing_time_ms": 44,
+      "processing_time_ms": 27,
       "field_accuracy": 100.0,
       "issues_found": [],
       "error": null
@@ -239,16 +239,16 @@
       "filename": "corrupted_broken.pdf",
       "category": "corrupted",
       "status": "failed",
-      "processing_time_ms": 34,
+      "processing_time_ms": 19,
       "field_accuracy": null,
       "issues_found": [],
-      "error": "Corrupted or unreadable PDF file: affa1855305b4e978a3946c77e28fda0_corrupted_broken.pdf"
+      "error": "Corrupted or unreadable PDF file: 01ea67be9140493bbf51df11a9b7fe0a_corrupted_broken.pdf"
     },
     {
       "filename": "corrupted_image.png",
       "category": "corrupted",
       "status": "failed",
-      "processing_time_ms": 12,
+      "processing_time_ms": 10,
       "field_accuracy": null,
       "issues_found": [],
       "error": "Corrupted or unreadable image file: Truncated File Read"
@@ -257,7 +257,7 @@
       "filename": "empty_file.csv",
       "category": "corrupted",
       "status": "failed",
-      "processing_time_ms": 3,
+      "processing_time_ms": 6,
       "field_accuracy": null,
       "issues_found": [],
       "error": "CSV file is empty (0 bytes)."
